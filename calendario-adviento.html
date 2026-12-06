@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alina's Advent Calendar</title>
+<style>
+  :root {
+    --gold: #f5c76b;
+    --cream: #fff6f0;
+    --wine: #6a1b3d;
+    --pink: #ff8fb1;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100%; }
+  body {
+    font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+    color: var(--cream);
+    background: linear-gradient(180deg, #1b0b33 0%, #4b1346 55%, #7b1f50 100%);
+    background-attachment: fixed;
+    overflow-x: hidden;
+  }
+  #snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  #hearts { position: fixed; inset: 0; pointer-events: none; z-index: 300; overflow: hidden; }
+  .fh {
+    position: absolute; bottom: -50px;
+    animation: rise linear forwards;
+  }
+  @keyframes rise {
+    to { transform: translateY(-115vh) rotate(25deg); opacity: 0; }
+  }
+  @keyframes beat {
+    0%, 100% { transform: scale(1); }
+    15% { transform: scale(1.18); }
+    30% { transform: scale(1); }
+    45% { transform: scale(1.12); }
+  }
+
+  header, main, footer { position: relative; z-index: 1; }
+  header { text-align: center; padding: 34px 16px 18px; }
+  h1 {
+    font-family: 'Brush Script MT', 'Segoe Script', 'Snell Roundhand', cursive;
+    font-size: clamp(2.3rem, 9vw, 3.9rem);
+    color: #ffd0e0;
+    text-shadow: 0 0 22px rgba(255, 110, 165, .65);
+    line-height: 1.15;
+  }
+  h1 .beat { display: inline-block; animation: beat 1.6s ease-in-out infinite; }
+  .sub { margin-top: 10px; font-size: 1.08rem; opacity: .95; }
+  .sub2 { margin-top: 4px; font-size: .95rem; opacity: .8; }
+  .progress {
+    display: inline-block; margin-top: 14px; padding: 6px 16px;
+    border-radius: 999px; background: rgba(255, 143, 177, .18);
+    border: 1px solid rgba(255, 143, 177, .35);
+    font-size: .95rem;
+  }
+
+  .grid {
+    display: grid; gap: 12px;
+    grid-template-columns: repeat(3, 1fr);
+    max-width: 520px; margin: 0 auto; padding: 10px 16px 40px;
+  }
+  @media (min-width: 900px) {
+    .grid { grid-template-columns: repeat(9, 1fr); max-width: 1080px; }
+  }
+
+  .door {
+    position: relative; aspect-ratio: 3 / 4;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    border: 2px solid rgba(255, 255, 255, .3); border-radius: 14px;
+    color: #fff; cursor: pointer; overflow: hidden;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, .35);
+    transition: transform .15s ease, filter .2s ease;
+    font-family: inherit;
+  }
+  .door::before, .door::after {
+    content: ''; position: absolute; background: rgba(245, 199, 107, .4);
+  }
+  .door::before { left: 50%; top: 0; bottom: 0; width: 8px; transform: translateX(-50%); }
+  .door::after { top: 50%; left: 0; right: 0; height: 8px; transform: translateY(-50%); }
+  .door:hover { transform: translateY(-3px) scale(1.03); }
+  .door:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .c0 { background: linear-gradient(145deg, #ff6b95, #c9306b); }
+  .c1 { background: linear-gradient(145deg, #dc3d55, #8f1a35); }
+  .c2 { background: linear-gradient(145deg, #2f9d73, #146149); }
+  .door .num {
+    position: relative; z-index: 1;
+    min-width: 2.3rem; padding: 2px 8px; border-radius: 999px;
+    background: rgba(60, 0, 30, .38);
+    font-size: clamp(1.3rem, 5.5vw, 1.8rem); font-weight: 700; text-align: center;
+  }
+  .door .icon { position: relative; z-index: 1; font-size: 1.1rem; }
+  .door.locked { filter: saturate(.55) brightness(.82); }
+  .door.opened { opacity: .75; }
+  .door.today { animation: glow 1.8s ease-in-out infinite; }
+  .door.final {
+    background: linear-gradient(145deg, #ffe08a, #ff9fbd);
+    color: #6a1b3d; border-color: #fff3c4;
+  }
+  .door.final .num { background: rgba(255, 255, 255, .6); }
+  .door.shake { animation: shake .4s; }
+  @keyframes glow {
+    0%, 100% { box-shadow: 0 0 6px 1px rgba(255, 143, 177, .55); }
+    50% { box-shadow: 0 0 24px 7px rgba(255, 143, 177, .95); }
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px) rotate(-2deg); }
+    75% { transform: translateX(6px) rotate(2deg); }
+  }
+
+  footer { text-align: center; padding: 0 16px 36px; opacity: .9; font-size: .98rem; }
+
+  #modal {
+    position: fixed; inset: 0; z-index: 200;
+    display: none; align-items: center; justify-content: center;
+    padding: 18px; background: rgba(20, 4, 28, .8);
+  }
+  #modal.show { display: flex; }
+  .card {
+    width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto;
+    padding: 28px 24px 24px; border-radius: 22px; text-align: center;
+    background: linear-gradient(160deg, #fff6f0, #ffdbe7);
+    border: 2px solid #ffb3cb;
+    color: var(--wine);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .55), 0 0 30px rgba(255, 143, 177, .35);
+    animation: pop .35s cubic-bezier(.2, 1.4, .4, 1);
+  }
+  .card.final {
+    background: linear-gradient(160deg, #fff3d6, #ffc2d6);
+    border-color: #ffd27a;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .55), 0 0 46px rgba(255, 143, 177, .85);
+  }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .card .emoji { display: inline-block; font-size: 3rem; animation: beat 1.4s ease-in-out infinite; }
+  .card.final .emoji { font-size: 4rem; }
+  .card .day { margin-top: 6px; font-size: .85rem; letter-spacing: .15em; text-transform: uppercase; color: #d6336c; font-weight: 700; }
+  .card h2 { margin: 4px 0 6px; font-size: 1.5rem; }
+  .card .orn { margin-bottom: 12px; color: #ff7aa2; letter-spacing: .5em; font-size: .85rem; }
+  .card p { font-size: 1.15rem; line-height: 1.65; white-space: pre-line; }
+  .card.final p { font-size: 1.25rem; }
+  .close {
+    margin-top: 20px; padding: 10px 26px; border: 0; border-radius: 999px;
+    background: #d6336c; color: #fff; font-size: 1rem; font-family: inherit; cursor: pointer;
+  }
+  .close:hover { background: #b32658; }
+  .close:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 28px; z-index: 250;
+    transform: translate(-50%, 30px); opacity: 0; pointer-events: none;
+    max-width: 90vw; padding: 12px 20px; border-radius: 999px; text-align: center;
+    background: rgba(255, 246, 240, .96); color: var(--wine); font-weight: 600;
+    transition: opacity .25s, transform .25s;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .door.today, .door.shake, .card, .fh, h1 .beat, .card .emoji { animation: none; }
+    .door { transition: none; }
+  }
+
+  /* ---- mini-games ---- */
+  .gamebox { margin-top: 22px; padding-top: 18px; border-top: 2px dashed #ffb3cb; }
+  .gamebox button { font-family: inherit; touch-action: manipulation; }
+  .gamebox button:focus-visible { outline: 3px solid #d6336c; outline-offset: 2px; }
+  .gtitle { font-weight: 700; font-size: 1.1rem; color: #d6336c; }
+  .ghow { margin: 4px 0 12px; font-size: .95rem; opacity: .85; line-height: 1.4; }
+  .play {
+    padding: 12px 28px; border: 0; border-radius: 999px; cursor: pointer;
+    background: linear-gradient(135deg, #ff6b95, #d6336c); color: #fff;
+    font-weight: 700; font-size: 1.05rem; box-shadow: 0 4px 12px rgba(214, 51, 108, .4);
+  }
+  .play:hover { filter: brightness(1.08); }
+  .gstage { margin-top: 12px; }
+  .gmsg { min-height: 1.5em; margin-bottom: 8px; font-weight: 700; font-size: 1rem; }
+  .gwin {
+    margin-top: 14px; padding: 12px 14px; border-radius: 14px; white-space: pre-line;
+    background: rgba(255, 255, 255, .8); border: 1px solid #ffb3cb; font-weight: 700; line-height: 1.5;
+  }
+  .gwin:empty { display: none; }
+  .nope { animation: shake .4s; }
+  @keyframes boing { 0% { transform: scale(1); } 40% { transform: scale(1.25); } 100% { transform: scale(1); } }
+  @keyframes fallDown { to { transform: translateY(320px); } }
+  @keyframes flash { 0% { filter: brightness(1.8); } 100% { filter: brightness(1); } }
+
+  /* catch + whack */
+  .arena { position: relative; height: 260px; overflow: hidden; border-radius: 16px; background: linear-gradient(180deg, #2a1450, #5b1a55); }
+  .fall { position: absolute; top: -50px; padding: 4px; border: 0; background: none; font-size: 2rem; line-height: 1; cursor: pointer; animation: fallDown linear forwards; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 270px; margin: 0 auto; }
+  .cell { aspect-ratio: 1; border: 0; border-radius: 16px; background: #ffe3ec; font-size: 2.2rem; cursor: pointer; transition: background .1s; }
+  .cell.up { background: #ffb3cb; }
+
+  /* memory + odd one out */
+  .mem { display: grid; gap: 8px; max-width: 320px; margin: 0 auto; }
+  .mcard { aspect-ratio: 1; border: 0; border-radius: 12px; background: #ffc2d6; font-size: 1.7rem; cursor: pointer; }
+  .mcard.flip { background: #fff; }
+  .mcard.ok { background: #d8f5e3; }
+  .oddgrid { display: grid; gap: 6px; max-width: 320px; margin: 0 auto; }
+  .oddcell { aspect-ratio: 1; padding: 0; border: 0; border-radius: 10px; background: #ffe3ec; cursor: pointer; }
+  .okfade { opacity: .6; }
+
+  /* quiz + order */
+  .quiz { display: flex; flex-direction: column; gap: 8px; }
+  .qtext { font-size: 1.15rem; font-weight: 700; margin-bottom: 4px; }
+  .qopt { padding: 12px 14px; border: 2px solid #ffb3cb; border-radius: 12px; background: #fff; color: inherit; font-size: 1rem; cursor: pointer; }
+  .qopt.good { background: #d8f5e3; border-color: #4cb782; }
+  .qopt.bad { background: #f3e3e8; opacity: .6; }
+  .qfb { min-height: 1.4em; font-weight: 600; }
+  .oans { min-height: 56px; margin-bottom: 10px; padding: 8px; border-radius: 12px; background: rgba(255, 255, 255, .6); }
+  .oans.letters { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .oslot { min-width: 1.6rem; font-size: 1.6rem; font-weight: 700; color: #d6336c; }
+  .oslot.gap { min-width: 1rem; }
+  .oline { text-align: left; font-weight: 600; padding: 3px 0; }
+  .opool { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .otile { padding: 10px 14px; border: 2px solid #ffb3cb; border-radius: 12px; background: #fff; color: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; }
+  .opool.letters .otile { min-width: 3rem; font-size: 1.4rem; }
+  .otile:disabled { opacity: .3; cursor: default; }
+
+  /* reaction, timing, tap */
+  .react { width: 100%; min-height: 150px; border: 0; border-radius: 18px; background: #e9e1ea; color: #6a1b3d; font-size: 1.4rem; font-weight: 700; cursor: pointer; }
+  .react.go { background: #ffd54a; }
+  .react.early { background: #ffc2c2; }
+  .react.won { background: #d8f5e3; }
+  .tapwrap { text-align: center; }
+  .bigtap { border: 0; background: none; font-size: 3rem; line-height: 1.1; cursor: pointer; transition: font-size .12s; }
+  .boing { animation: boing .25s; }
+  .bar { height: 14px; margin: 10px auto 0; max-width: 300px; border-radius: 999px; background: #ffd0df; overflow: hidden; }
+  .barfill { height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #ff8fb1, #d6336c); transition: width .15s; }
+  .road { position: relative; height: 64px; }
+  .rl, .rr { position: absolute; bottom: 0; font-size: .85rem; font-weight: 700; }
+  .rl { left: 0; } .rr { right: 0; }
+  .plane { position: absolute; top: 0; left: 0; font-size: 2rem; transition: left .15s; }
+  .tbar { position: relative; height: 54px; margin: 6px 0 14px; border-radius: 999px; background: #ffd0df; overflow: hidden; }
+  .tzone { position: absolute; top: 0; bottom: 0; left: 38%; width: 24%; background: rgba(76, 183, 130, .55); }
+  .tzone.flash { animation: flash .4s; }
+  .tmark { position: absolute; top: 50%; left: 0; font-size: 1.9rem; transform: translate(-50%, -50%); }
+
+  /* simon + runaway */
+  .simon { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 260px; margin: 0 auto; }
+  .spad { aspect-ratio: 1; border: 0; border-radius: 20px; font-size: 2.4rem; cursor: pointer; opacity: .55; transition: opacity .1s, transform .1s; }
+  .spad.p0 { background: #ff8fb1; } .spad.p1 { background: #8fb4ff; } .spad.p2 { background: #ffe08a; } .spad.p3 { background: #8fe3b4; }
+  .spad.lit { opacity: 1; transform: scale(1.08); box-shadow: 0 0 20px rgba(255, 255, 255, .9); }
+  .runarena { position: relative; height: 210px; border-radius: 16px; background: rgba(255, 255, 255, .6); overflow: hidden; }
+  .runq { padding: 18px 12px 0; font-size: 1.3rem; font-weight: 700; }
+  .runarena .yes { position: absolute; left: 14%; top: 110px; }
+  .nobtn { position: absolute; right: 14%; top: 110px; padding: 10px 22px; border: 2px solid #c9a0b0; border-radius: 999px; background: #fff; color: #6a1b3d; font-size: 1rem; cursor: pointer; transition: left .15s, top .15s, transform .2s; }
+
+  /* scratch, tiles, boxes, stars, tic-tac-toe */
+  .scwrap { position: relative; margin: 0 auto; border-radius: 14px; overflow: hidden; }
+  .scunder { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 12px; background: #fff; font-size: 1.3rem; font-weight: 700; color: #d6336c; }
+  .sccv { position: absolute; inset: 0; touch-action: none; cursor: crosshair; }
+  .tiles { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .trow { display: flex; justify-content: center; gap: 4px; }
+  .tile { padding: 0; border: 0; border-radius: 10px; background: #ffe3ec; cursor: pointer; line-height: 1; }
+  .tile.on { background: #fff; }
+  .tile.ghost { visibility: hidden; }
+  .brow { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+  .bbox { width: 78px; height: 78px; border: 0; border-radius: 16px; background: #ffe3ec; font-size: 2.4rem; cursor: pointer; }
+  .bbox.open { background: #fff; }
+  .bnote { min-height: 3em; margin-top: 12px; font-weight: 700; line-height: 1.4; }
+  .starsvg { display: block; width: 100%; max-width: 320px; margin: 0 auto; border-radius: 16px; background: linear-gradient(180deg, #1b0b33, #4b1346); }
+  .sline { fill: none; stroke: #ffd27a; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+  .starsvg.done .sline { fill: rgba(255, 143, 177, .35); }
+  .sstar { cursor: pointer; outline: none; }
+  .sdot { fill: #ffffff55; stroke: #fff; stroke-width: 1.5; }
+  .sstar.on .sdot { fill: #ffd27a; stroke: #ffd27a; }
+  .snum { fill: #fff; font-size: 10px; font-weight: 700; pointer-events: none; }
+  .sstar.on .snum { fill: #4a1b3a; }
+  .sstar:focus-visible .sdot { stroke: #ff8fb1; stroke-width: 3; }
+  .ttt { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-width: 240px; margin: 0 auto; }
+  .tcell { aspect-ratio: 1; border: 0; border-radius: 14px; background: #ffe3ec; font-size: 2.2rem; cursor: pointer; }
+  .tcell:disabled { background: #fff; cursor: default; }
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<div id="hearts" aria-hidden="true"></div>
+
+<header>
+  <h1><span class="beat">💖</span> Alina's Advent Calendar <span class="beat">💖</span></h1>
+  <p class="sub">27 little doors full of luv... one piece of our story every day c:</p>
+  <p class="sub2">Open one door each day, my luv 💌 Each one has a lil game inside ✨</p>
+  <div class="progress" id="progress">0 / 27 pieces of our story opened</div>
+</header>
+
+<main>
+  <div class="grid" id="grid"></div>
+</main>
+
+<footer>Made with all my luv, for u 💕</footer>
+
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="card" id="card">
+    <div class="emoji" id="mEmoji"></div>
+    <div class="day" id="mDay"></div>
+    <h2 id="mTitle"></h2>
+    <div class="orn" aria-hidden="true">♥ ♥ ♥</div>
+    <p id="mText"></p>
+    <div class="gamebox" id="gamebox">
+      <div class="gtitle" id="gTitle"></div>
+      <div class="ghow" id="gHow"></div>
+      <button class="play" id="gPlay" type="button">Play 💕</button>
+      <div class="gstage" id="gStage"></div>
+      <div class="gwin" id="gWin" role="status"></div>
+    </div>
+    <button class="close" id="mClose" type="button">Close 💕</button>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+/* ---------- SETTINGS ---------- */
+// true  = each door opens on its own date (December 1 to 27)
+// false = all doors are open from the start
+const LOCK_BY_DATE = true;
+const YEAR = 2026;
+// Tip: add ?preview to the address to open every door without changing anything
+
+/* ---------- THE STORY ---------- */
+const DAYS = [
+  { t: "Alone", e: "🌙",
+    m: "Once upon a time, I was all alone.\nNobody by my side, nobody to hold my hand, nobody to say goodnight to.\nThe days were quiet, the nights were even quieter, and I felt like something was missing.\nI dint know it yet, but my whole story was about to change... and so was my heart.\nCome back tomorrow, my luv. The best part is about to begin 💙" },
+  { t: "Someone new", e: "✨",
+    m: "Then one day, I met someone.\nI had no idea that person was going to be so special.\nWe jus started talking, nothing big, nothing planned... but something felt different from the very first moment.\nI dint know a stranger could become my favorite person in the whole world.\nSometimes the best things in life arrive when u least expect them c:" },
+  { t: "Roblox", e: "🎮",
+    m: "We started playing Roblox together.\nIt was jus a game... but with u, every game felt like an adventure.\nWe laughed, we got lost, we did silly things and we never wanted to log off.\nI dint know it yet, but those little moments were building something beautiful.\nThenk u for playing with me. That was the beginning of everything 💕" },
+  { t: "Best friends", e: "🤝",
+    m: "We became best friends.\nEvery laugh, every silly moment, every little thing was better with u.\nU were the first person I wanted to tell everything to, the good news and the bad news.\nWe could be serious, we could be silly, we could be completely ourselves.\nI dint know it yet, but my heart was already falling for u c:" },
+  { t: "My luv", e: "💞",
+    m: "We started calling each other 'my luv'.\nTwo tiny words that made my heart go boom every single time.\nIt started like a joke, but it slowly became the truth... u really were my luv.\nEven now, when I say it, I smile like crazy and my cheeks hurt.\nMy luv, my luv, my luv. I could say it a thousand times 💕" },
+  { t: "Together", e: "⏳",
+    m: "We spent so much time together.\nHours and hours... and I dint want even one of them to end.\nWhen we were together, I forgot about the clock, about everything else, about the whole world.\nWith u, time was the sweetest thing in the universe.\nAnd every minute with u felt like the first one: new, exciting and full of luv ⏳💞" },
+  { t: "Cookie", e: "🍪",
+    m: "Then Cookie appeared.\nAnd Cookie told me that u were a girl.\nWut a heppi surprise! My heart started doing funny things and I dint know wut to say.\nI had so many thoughts in my head, but one was louder than all the others: 'she is amazing'.\nThenk u, Cookie. U changed my story forever c:" },
+  { t: "Butterflies", e: "🦋",
+    m: "After that, I couldnt stop thinking about u.\nEvery message from u made my heart jump, and every goodnight made me dream about u.\nI checked my phone a hundred times a day jus to see if u had written.\nI had butterflies in my stomach every time I saw ur name pop up.\nI dint know how to tell u, but I already knew... I was falling for u, hard 🦋" },
+  { t: "The question", e: "💌",
+    m: "So one day I got brave.\nMy hands were shaking, my heart was beating so fast and I had a thousand thoughts at once.\nBut I took a deep breath and I asked wut my heart wanted to ask:\n'Do u wanna be with me?'\nThose were the longest seconds of my whole life, waiting for ur answer 💌" },
+  { t: "It was u", e: "💖",
+    m: "And that person... was u.\nIt was always u, my luv.\nWhen u said yes, I felt like the heppiest person in the whole universe, and I couldnt stop smiling for days.\nThenk u for saying yes. It was the best day of my whole life.\nI would ask that question a million times, jus to hear ur answer a million times 💖" },
+  { t: "More and more", e: "💗",
+    m: "And we started luving each other more and more.\nEvery day a lil bit more than the day before.\nI dint know a heart could grow this much, but mine keeps growing every time I think of u.\nEvery message, every call, every game and every silly joke made me luv u even more.\nAnd the craziest part is that it never stops growing 💗" },
+  { t: "Every day", e: "💬",
+    m: "We started talking every single day.\nGood mornings, good nights and everything in between.\nWe told each other about our days, about the funny things, the boring things and the things we dreamed about.\nUr my first thought when I wake up and my last one before I sleep.\nI dunt even know how I lived before without talking to u every day 🌙" },
+  { t: "Our problems", e: "🫶",
+    m: "We started telling each other our problems.\nU listen to me, I listen to u.\nWith u I can be me, without masks and without fear, and everything feels lighter.\nWhen the day was hard, u were the first person I wanted to talk to.\nThenk u for always listening, for always caring and for being my safe place 🫶" },
+  { t: "Even when we fight", e: "🌹",
+    m: "Sometimes we argue... but we never stop luving each other.\nBecause luv is not about never fighting, its about never giving up on each other.\nEvery time we fight, we learn something new about each other and we come back stronger.\nI am not perfect and neither are u, but together we are perfect for each other.\nAnd I will choose u today, tomorrow and always 🌹" },
+  { t: "Warm inside", e: "🧣",
+    m: "Its cold outside, but I dunt need a blanket.\nJus thinking about u makes me warm inside.\nU are like a hot chocolate on a snowy day, like a hug from someone who really cares.\nEvery time I read ur messages, I feel like the winter isnt so cold anymore.\nUr my cozy place, my luv, and I never want to leave 🧣" },
+  { t: "Far but close", e: "🌍",
+    m: "Even when we are far apart, ur the closest person to my heart.\nI am in Spain and u are in Germany, but it feels like we share the same room, the same sky and the same heartbeat.\nNo distance can change wut I feel for u.\nEvery night I send u a big hug through the stars, and I hope u can feel it.\nOne day there will be no more distance, and I will hug u for real ✨" },
+  { t: "Shiny lights", e: "🎄",
+    m: "Wut do Christmas lights and u have in common?\nBoth make my whole world shine.\nBut u shine the brightest, because u dunt need a plug: ur light comes from ur heart.\nWhen I see Christmas lights, I always think of u and ur smile.\nThenk u for lighting up my life, my luv 🎄" },
+  { t: "Dear Santa", e: "🎅",
+    m: "Dear Santa, I dunt want anything this year.\nI already got the best gift ever: u.\nI dint ask for it, I dint even know I needed it, but u arrived and made everything better.\nSo thenk u, Santa, for the best surprise of my life.\nNow plz take good care of her, because she is my whole world c:" },
+  { t: "Cozy plans", e: "☕",
+    m: "Hot chocolate, a warm blanket, Roblox and u.\nThat is my perfect Christmas plan.\nNo fancy parties, no big presents, jus us, being together and laughing about silly things.\nWith u, even a regular day feels like Christmas.\nI hope we can have a hundred more days like that 💕" },
+  { t: "Sweet cookies", e: "🍪",
+    m: "If luv was a cookie, ours would be the biggest and sweetest one in the world.\nIt would have chocolate chips, little hearts and a lot of sprinkles.\nAnd I would never share it with anyone, not even with Cookie c:\nU make my life sweeter every single day.\nThenk u for being my favorite flavor 🍪" },
+  { t: "Longest night", e: "⭐",
+    m: "Today is the longest night of the year, but I dunt feel any darkness when I have u.\nEven on the darkest night, u are the star that guides me home.\nUr my light, my star, my whole sky.\nWhen I look up and see the stars, I like to think that u are looking at the same ones.\nGoodnight, my luv. I will dream about u again ⭐" },
+  { t: "Ur my gift", e: "🎁",
+    m: "Thenk u for every message, every laugh and every 'I luv u'.\nThenk u for the good days and for the hard ones, because I wanted to live all of them with u.\nU are the best part of my year, and the best part of me.\nSome people wait all year for a gift under the tree... and I already got mine, and it was u.\nI luv u so much, my luv 🎁" },
+  { t: "Almost there", e: "🤗",
+    m: "Almost Christmas!\nWut I want the most is to hug u so tight and never let go.\nI would hug u for hours, listening to ur heartbeat and saying nothing at all, because with u even silence is perfect.\nAnd then I would give u a million kisses.\nUntil that day comes, I send u a hug made of all my luv 🤗" },
+  { t: "Christmas Eve", e: "🕯️",
+    m: "Tonight the whole world is waiting for Christmas.\nMe? I am waiting for ur message c:\nEvery light is on tonight and my heart is so full of luv for u.\nMy only wish for tonight: more days, more years, more everything with u.\nGoodnight, my luv. Tomorrow is a very special day 🕯️" },
+  { t: "Merry Christmas", e: "🎄",
+    m: "Merry Christmas, my luv!\nHeppi Christmas to the girl who made my life so much better.\nU are the best thing that ever happened to me, and every Christmas I will say thenk u to the universe for bringing u to me.\nThenk u for being my gift every single day, for ur smile, for ur voice and for ur heart.\nI luv u so much, more than all the lights, all the stars and all the presents in the world 🎄💖" },
+  { t: "One more door", e: "🚪",
+    m: "Just one more door left...\nI dunt know if I can wait.\nDo u know wut tomorrow is? c:\nIt is a very special day, one that changed my whole life.\nIt is the day a story started that I never want to end.\nI luv u, I luv u, I luv u... and tomorrow I will tell u again 💕" },
+  { t: "Heppi Anniversary", e: "💍",
+    m: "HEPPI ANNIVERSARY MY WIFEY c:\n\nThenk u for every day, every game, every laugh and every 'I luv u'.\nThenk u for the good moments, for the hard ones and for never giving up on us.\nWe started as two people playing Roblox, and now u are my best friend, my luv and my whole heart.\nI luv u more than yesterday and less than tomorrow.\nU are my home.\n\nForever ur Bluben 💙" }
+];
+
+/* ---------- HELPERS ---------- */
+const STORE_KEY = 'alina-advent-opened';
+const preview = new URLSearchParams(location.search).has('preview');
+const MONTHS_DAY = d => 'December ' + d;
+
+function isUnlocked(day) {
+  if (!LOCK_BY_DATE || preview) return true;
+  return new Date() >= new Date(YEAR, 11, day);
+}
+function todayDoor() {
+  const n = new Date();
+  if (n.getFullYear() === YEAR && n.getMonth() === 11 && n.getDate() >= 1 && n.getDate() <= DAYS.length) return n.getDate();
+  return 0;
+}
+function loadOpened() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    return new Set(raw ? JSON.parse(raw) : []);
+  } catch (e) { return new Set(); }
+}
+function saveOpened(set) {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify([...set])); } catch (e) { /* ok */ }
+}
+
+const opened = loadOpened();
+const grid = document.getElementById('grid');
+const modal = document.getElementById('modal');
+const card = document.getElementById('card');
+const toast = document.getElementById('toast');
+let lastFocus = null;
+let toastTimer = null;
+let finalTimers = [];
+
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+}
+
+function burst(n) {
+  const layer = document.getElementById('hearts');
+  const pool = ['💖', '❤️', '💕', '✨', '💗', '🎄', '⭐'];
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('span');
+    s.className = 'fh';
+    s.textContent = pool[Math.floor(Math.random() * pool.length)];
+    s.style.left = (Math.random() * 100) + 'vw';
+    s.style.fontSize = (16 + Math.random() * 24) + 'px';
+    s.style.animationDuration = (2.2 + Math.random() * 2.4) + 's';
+    s.style.animationDelay = (Math.random() * 0.6) + 's';
+    layer.appendChild(s);
+    setTimeout(() => s.remove(), 6000);
+  }
+}
+
+function refreshDoor(btn, day) {
+  const unlocked = isUnlocked(day);
+  const isOpen = opened.has(day);
+  btn.classList.toggle('locked', !unlocked);
+  btn.classList.toggle('opened', unlocked && isOpen);
+  btn.classList.toggle('today', unlocked && !isOpen && day === todayDoor());
+  btn.querySelector('.icon').textContent = !unlocked ? '🔒' : (isOpen ? '💖' : '🎁');
+  btn.setAttribute('aria-label',
+    !unlocked ? 'Door ' + day + ', locked' : 'Door ' + day + (isOpen ? ', already opened' : ', ready to open'));
+}
+
+function updateProgress() {
+  document.getElementById('progress').textContent =
+    opened.size + ' / ' + DAYS.length + ' pieces of our story opened · 💕 ' + won.size + ' / ' + DAYS.length + ' games won';
+}
+
+function openDoor(day, btn) {
+  if (!isUnlocked(day)) {
+    btn.classList.remove('shake');
+    void btn.offsetWidth;
+    btn.classList.add('shake');
+    showToast('Not yet, my luv! This door opens on ' + MONTHS_DAY(day) + ' 💕');
+    return;
+  }
+  const d = DAYS[day - 1];
+  const final = day === DAYS.length;
+  lastFocus = btn;
+  card.classList.toggle('final', final);
+  document.getElementById('mEmoji').textContent = d.e;
+  document.getElementById('mDay').textContent = 'Day ' + day;
+  document.getElementById('mTitle').textContent = d.t;
+  document.getElementById('mText').textContent = d.m;
+  setupGame(day);
+  modal.classList.add('show');
+  document.getElementById('mClose').focus();
+  if (final) {
+    burst(70);
+    for (let i = 1; i <= 5; i++) finalTimers.push(setTimeout(() => burst(28), i * 900));
+  } else {
+    burst(16);
+  }
+  opened.add(day);
+  saveOpened(opened);
+  refreshDoor(btn, day);
+  updateProgress();
+}
+
+function closeModal() {
+  modal.classList.remove('show');
+  finalTimers.forEach(clearTimeout);
+  finalTimers = [];
+  GM.stop();
+  if (lastFocus) lastFocus.focus();
+}
+
+/* ---------- MINI-GAMES: CORE ---------- */
+const WON_KEY = 'alina-advent-won';
+function loadWon() {
+  try {
+    const raw = localStorage.getItem(WON_KEY);
+    return new Set(raw ? JSON.parse(raw) : []);
+  } catch (e) { return new Set(); }
+}
+function saveWon(set) {
+  try { localStorage.setItem(WON_KEY, JSON.stringify([...set])); } catch (e) { /* ok */ }
+}
+const won = loadWon();
+
+const $ = id => document.getElementById(id);
+function mk(tag, cls, txt) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (txt != null) e.textContent = txt;
+  return e;
+}
+function shuffle(a) {
+  a = a.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+// every timer a game starts goes through GM, so closing the door stops the game
+const GM = {
+  timers: [], ints: [], cleanups: [],
+  after(fn, ms) { const t = setTimeout(fn, ms); this.timers.push(t); return t; },
+  every(fn, ms) { const t = setInterval(fn, ms); this.ints.push(t); return t; },
+  stop() {
+    this.timers.forEach(clearTimeout);
+    this.ints.forEach(clearInterval);
+    this.timers = []; this.ints = [];
+  }
+};
+
+const ENGINES = {};
+let curDay = 0;
+
+function refreshAllDoors() {
+  Array.from(grid.children).forEach((b, i) => refreshDoor(b, i + 1));
+}
+
+function setupGame(day) {
+  GM.stop();
+  curDay = day;
+  const g = GAMES[day - 1];
+  $('gTitle').textContent = '💕 Mini-game: ' + g.name;
+  $('gHow').textContent = g.how;
+  $('gStage').textContent = '';
+  $('gWin').textContent = '';
+  const p = $('gPlay');
+  p.textContent = won.has(day) ? 'Play again 🔁' : 'Play 💕';
+  p.style.display = '';
+}
+
+function startGame() {
+  const day = curDay;
+  const g = GAMES[day - 1];
+  GM.stop();
+  const stage = $('gStage');
+  stage.textContent = '';
+  $('gWin').textContent = '';
+  $('gPlay').style.display = 'none';
+  const msg = mk('div', 'gmsg');
+  const area = mk('div', 'garea');
+  stage.append(msg, area);
+  let finished = false;
+  ENGINES[g.type](area, g.cfg, msg, function () {
+    if (finished || day !== curDay) return;
+    finished = true;
+    won.add(day);
+    saveWon(won);
+    $('gWin').textContent = g.win;
+    const p = $('gPlay');
+    p.textContent = 'Play again 🔁';
+    p.style.display = '';
+    burst(day === GAMES.length ? 60 : 22);
+    refreshAllDoors();
+    updateProgress();
+  });
+}
+$('gPlay').addEventListener('click', startGame);
+
+/* ---------- ENGINES A: catch, whack, tap, memory, odd ---------- */
+ENGINES.catch = function (area, cfg, msg, done) {
+  const arena = mk('div', 'arena');
+  area.append(arena);
+  let score = 0, over = false;
+  const upd = () => { msg.textContent = cfg.icon + ' ' + score + ' / ' + cfg.goal; };
+  upd();
+  function spawn() {
+    if (over) return;
+    const bad = cfg.bad && cfg.bad.length && Math.random() < 0.28;
+    const b = mk('button', 'fall', bad ? pick(cfg.bad) : pick(cfg.items));
+    b.type = 'button';
+    b.setAttribute('aria-label', bad ? 'avoid' : 'catch');
+    b.style.left = rnd(4, Math.max(10, arena.clientWidth - 52)) + 'px';
+    b.style.animationDuration = rnd(3.4, 5.2) + 's';
+    b.addEventListener('animationend', () => b.remove());
+    b.addEventListener('click', () => {
+      if (over || !b.isConnected) return;
+      b.remove();
+      if (bad) {
+        score = Math.max(0, score - 1);
+        arena.classList.remove('nope'); void arena.offsetWidth; arena.classList.add('nope');
+      } else { score++; }
+      upd();
+      if (score >= cfg.goal) { over = true; arena.textContent = ''; done(); }
+    });
+    arena.append(b);
+  }
+  spawn();
+  GM.every(spawn, 650);
+};
+
+ENGINES.whack = function (area, cfg, msg, done) {
+  const g = mk('div', 'grid3');
+  area.append(g);
+  const cells = [];
+  let score = 0, over = false, cur = -1, hideT = 0;
+  const upd = () => { msg.textContent = cfg.emoji + ' ' + score + ' / ' + cfg.goal; };
+  function hide() {
+    if (cur >= 0) { cells[cur].textContent = ''; cells[cur].classList.remove('up'); cur = -1; }
+  }
+  function show() {
+    if (over) return;
+    hide();
+    cur = Math.floor(Math.random() * 9);
+    cells[cur].textContent = cfg.emoji;
+    cells[cur].classList.add('up');
+    clearTimeout(hideT);
+    hideT = GM.after(hide, cfg.ms || 1100);
+  }
+  function hit(i) {
+    if (over || i !== cur) return;
+    hide(); score++; upd();
+    if (score >= cfg.goal) { over = true; done(); } else { show(); }
+  }
+  for (let i = 0; i < 9; i++) {
+    const c = mk('button', 'cell');
+    c.type = 'button';
+    c.setAttribute('aria-label', 'hole ' + (i + 1));
+    c.addEventListener('click', () => hit(i));
+    g.append(c); cells.push(c);
+  }
+  upd(); show();
+  GM.every(show, cfg.every || 900);
+};
+
+ENGINES.tap = function (area, cfg, msg, done) {
+  let n = 0, over = false, plane = null;
+  const wrap = mk('div', 'tapwrap');
+  area.append(wrap);
+  if (cfg.variant === 'travel') {
+    const road = mk('div', 'road');
+    plane = mk('span', 'plane', '💌');
+    road.append(mk('span', 'rl', '📍 Spain'), mk('span', 'rr', 'Germany 📍'), plane);
+    wrap.append(road);
+  }
+  const bar = mk('div', 'bar');
+  const fill = mk('div', 'barfill');
+  bar.append(fill);
+  const btn = mk('button', 'bigtap', cfg.emoji);
+  btn.type = 'button';
+  btn.setAttribute('aria-label', cfg.label);
+  wrap.append(btn, bar);
+  const upd = () => {
+    const p = Math.min(1, n / cfg.goal);
+    fill.style.width = (p * 100) + '%';
+    msg.textContent = cfg.label + ' ' + n + ' / ' + cfg.goal;
+    if (cfg.variant === 'grow') btn.style.fontSize = (3 + p * 6) + 'rem';
+    if (plane) plane.style.left = (p * 82) + '%';
+  };
+  btn.addEventListener('click', () => {
+    if (over) return;
+    n++; upd();
+    btn.classList.remove('boing'); void btn.offsetWidth; btn.classList.add('boing');
+    if (n >= cfg.goal) { over = true; done(); }
+  });
+  upd();
+};
+
+ENGINES.memory = function (area, cfg, msg, done) {
+  const g = mk('div', 'mem');
+  g.style.gridTemplateColumns = 'repeat(' + (cfg.cols || 4) + ', 1fr)';
+  area.append(g);
+  let first = null, lock = false, pairs = 0, moves = 0;
+  const upd = () => { msg.textContent = 'Moves: ' + moves + ' · Pairs: ' + pairs + ' / ' + cfg.emojis.length; };
+  shuffle(cfg.emojis.concat(cfg.emojis)).forEach(v => {
+    const c = mk('button', 'mcard', '💗');
+    c.type = 'button';
+    c.dataset.v = v;
+    c.addEventListener('click', () => {
+      if (lock || c.classList.contains('flip') || c.classList.contains('ok')) return;
+      c.textContent = v; c.classList.add('flip');
+      if (!first) { first = c; return; }
+      const a = first; first = null; moves++;
+      if (a.dataset.v === v) {
+        a.classList.add('ok'); c.classList.add('ok'); pairs++; upd();
+        if (pairs === cfg.emojis.length) done();
+      } else {
+        lock = true;
+        GM.after(() => {
+          a.textContent = '💗'; c.textContent = '💗';
+          a.classList.remove('flip'); c.classList.remove('flip');
+          lock = false; upd();
+        }, 750);
+      }
+    });
+    g.append(c);
+  });
+  upd();
+};
+
+ENGINES.odd = function (area, cfg, msg, done) {
+  let r = 0, over = false;
+  const g = mk('div', 'oddgrid');
+  area.append(g);
+  function round() {
+    const n = cfg.sizes[r];
+    msg.textContent = cfg.text + ' (' + (r + 1) + ' / ' + cfg.sizes.length + ')';
+    g.textContent = '';
+    g.style.gridTemplateColumns = 'repeat(' + n + ', 1fr)';
+    const odd = Math.floor(Math.random() * n * n);
+    for (let i = 0; i < n * n; i++) {
+      const b = mk('button', 'oddcell', i === odd ? cfg.odd : cfg.base);
+      b.type = 'button';
+      b.style.fontSize = (n > 4 ? 1.3 : 1.7) + 'rem';
+      b.addEventListener('click', () => {
+        if (over) return;
+        if (i === odd) {
+          r++;
+          if (r >= cfg.sizes.length) { over = true; g.classList.add('okfade'); msg.textContent = 'Found ' + cfg.odd; done(); }
+          else round();
+        } else { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); }
+      });
+      g.append(b);
+    }
+  }
+  round();
+};
+
+/* ---------- ENGINES B: quiz, order, react, timing, seq, runaway ---------- */
+ENGINES.quiz = function (area, cfg, msg, done) {
+  let q = 0, over = false;
+  const box = mk('div', 'quiz');
+  area.append(box);
+  function show() {
+    const Q = cfg.qs[q];
+    msg.textContent = 'Question ' + (q + 1) + ' / ' + cfg.qs.length;
+    box.textContent = '';
+    box.append(mk('div', 'qtext', Q.q));
+    const fb = mk('div', 'qfb');
+    let solved = false;
+    Q.a.forEach(o => {
+      const b = mk('button', 'qopt', o.t);
+      b.type = 'button';
+      b.addEventListener('click', () => {
+        if (solved || over) return;
+        fb.textContent = o.r || '';
+        if (o.ok) {
+          solved = true; b.classList.add('good');
+          GM.after(() => {
+            q++;
+            if (q >= cfg.qs.length) { over = true; box.textContent = ''; msg.textContent = 'All done! 💕'; done(); }
+            else show();
+          }, 1500);
+        } else { b.classList.add('bad'); b.disabled = true; }
+      });
+      box.append(b);
+    });
+    box.append(fb);
+  }
+  show();
+};
+
+ENGINES.order = function (area, cfg, msg, done) {
+  const letters = !!cfg.phrase;
+  const seq = letters ? cfg.phrase.replace(/\s+/g, '').split('') : cfg.seq.slice();
+  let idx = 0, over = false;
+  const ans = mk('div', letters ? 'oans letters' : 'oans');
+  const pool = mk('div', letters ? 'opool letters' : 'opool');
+  area.append(ans, pool);
+  function drawAns() {
+    ans.textContent = '';
+    if (letters) {
+      let k = 0;
+      cfg.phrase.split('').forEach(ch => {
+        if (ch === ' ') { ans.append(mk('span', 'oslot gap')); return; }
+        ans.append(mk('span', 'oslot', k < idx ? ch : '_'));
+        k++;
+      });
+    } else {
+      for (let i = 0; i < idx; i++) ans.append(mk('div', 'oline', (i + 1) + '. ' + seq[i]));
+    }
+    msg.textContent = cfg.text + ' (' + idx + ' / ' + seq.length + ')';
+  }
+  let sh;
+  do { sh = shuffle(seq); } while (seq.length > 1 && sh.every((t, i) => t === seq[i]));
+  sh.forEach(t => {
+    const b = mk('button', 'otile', t);
+    b.type = 'button';
+    b.addEventListener('click', () => {
+      if (over || b.disabled) return;
+      if (t === seq[idx]) {
+        b.disabled = true; idx++; drawAns();
+        if (idx >= seq.length) { over = true; done(); }
+      } else {
+        b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope');
+        if (cfg.wrong) msg.textContent = cfg.wrong;
+      }
+    });
+    pool.append(b);
+  });
+  drawAns();
+};
+
+ENGINES.react = function (area, cfg, msg, done) {
+  const rounds = cfg.rounds || 3;
+  let ok = 0, state = 'wait', t0 = 0, timer = 0, over = false;
+  const b = mk('button', 'react');
+  b.type = 'button';
+  area.append(b);
+  function wait() {
+    state = 'wait'; b.className = 'react'; b.textContent = '🤍 Wait for it...';
+    msg.textContent = 'Round ' + (ok + 1) + ' / ' + rounds;
+    timer = GM.after(() => {
+      state = 'go'; b.className = 'react go'; b.textContent = '💛 NOW! Tap!'; t0 = performance.now();
+    }, rnd(1200, 3000));
+  }
+  b.addEventListener('click', () => {
+    if (over) return;
+    if (state === 'wait') {
+      clearTimeout(timer); state = 'early'; b.className = 'react early'; b.textContent = '🙈 Oops!';
+      msg.textContent = 'Too early! Wait for the gold heart 😅';
+      GM.after(wait, 1100);
+    } else if (state === 'go') {
+      ok++; state = 'idle';
+      b.className = 'react won'; b.textContent = '💖 ' + Math.round(performance.now() - t0) + ' ms';
+      if (ok >= rounds) { over = true; msg.textContent = 'Perfect timing! 💕'; done(); }
+      else GM.after(wait, 1000);
+    }
+  });
+  wait();
+};
+
+ENGINES.timing = function (area, cfg, msg, done) {
+  const need = cfg.hits || 3;
+  let hits = 0, pos = 0, dir = 1, speed = 0.9, over = false;
+  const bar = mk('div', 'tbar');
+  const zone = mk('div', 'tzone');
+  const mark = mk('div', 'tmark', '🤗');
+  bar.append(zone, mark);
+  const btn = mk('button', 'play', '🤗 Hug now!');
+  btn.type = 'button';
+  area.append(bar, btn);
+  const upd = () => { msg.textContent = 'Hugs: ' + hits + ' / ' + need; };
+  GM.every(() => {
+    pos += dir * speed;
+    if (pos >= 100) { pos = 100; dir = -1; }
+    if (pos <= 0) { pos = 0; dir = 1; }
+    mark.style.left = pos + '%';
+  }, 16);
+  btn.addEventListener('click', () => {
+    if (over) return;
+    if (pos >= 38 && pos <= 62) {
+      hits++; speed += 0.25; upd();
+      zone.classList.remove('flash'); void zone.offsetWidth; zone.classList.add('flash');
+      if (hits >= need) { over = true; done(); }
+    } else { msg.textContent = 'Almost! Tap when the hug is in the green zone 💕'; }
+  });
+  upd();
+};
+
+ENGINES.seq = function (area, cfg, msg, done) {
+  const pads = cfg.pads, rounds = cfg.rounds || 5;
+  let seq = [], step = 0, locked = true, over = false;
+  const g = mk('div', 'simon');
+  area.append(g);
+  const btns = pads.map((p, i) => {
+    const b = mk('button', 'spad p' + i, p);
+    b.type = 'button';
+    b.setAttribute('aria-label', 'pad ' + (i + 1));
+    b.addEventListener('click', () => press(i));
+    g.append(b);
+    return b;
+  });
+  function flash(i, ms) {
+    btns[i].classList.add('lit');
+    GM.after(() => btns[i].classList.remove('lit'), ms || 380);
+  }
+  function play() {
+    locked = true; step = 0;
+    msg.textContent = 'Watch... 👀 (' + seq.length + ' / ' + rounds + ')';
+    seq.forEach((v, k) => GM.after(() => flash(v), 700 + k * 650));
+    GM.after(() => { locked = false; msg.textContent = 'Now u! 💕'; }, 700 + seq.length * 650);
+  }
+  function next() { seq.push(Math.floor(Math.random() * pads.length)); play(); }
+  function press(i) {
+    if (locked || over) return;
+    flash(i, 200);
+    if (i === seq[step]) {
+      step++;
+      if (step >= seq.length) {
+        if (seq.length >= rounds) { over = true; msg.textContent = 'U did it! 💕'; done(); }
+        else { locked = true; GM.after(next, 800); }
+      }
+    } else {
+      locked = true; msg.textContent = 'Oops! Watch again 💕';
+      GM.after(play, 900);
+    }
+  }
+  next();
+};
+
+ENGINES.runaway = function (area, cfg, msg, done) {
+  const arena = mk('div', 'runarena');
+  area.append(arena);
+  const yes = mk('button', 'play', cfg.yes);
+  const no = mk('button', 'nobtn', cfg.no);
+  yes.type = 'button'; no.type = 'button';
+  arena.append(mk('div', 'runq', cfg.q), yes, no);
+  let dodges = 0;
+  msg.textContent = 'Pick one 😏';
+  function flee(e) {
+    if (e) e.preventDefault();
+    dodges++;
+    const w = arena.clientWidth - no.offsetWidth - 8;
+    const h = arena.clientHeight - no.offsetHeight - 8;
+    no.style.right = 'auto';
+    no.style.left = rnd(4, Math.max(5, w)) + 'px';
+    no.style.top = rnd(70, Math.max(71, h)) + 'px';
+    if (dodges === 4) msg.textContent = 'The "No" button is shy 🙈';
+    if (dodges >= 7) { msg.textContent = 'U cant say no c:'; no.style.transform = 'scale(.5)'; }
+  }
+  no.addEventListener('pointerenter', flee);
+  no.addEventListener('click', flee);
+  yes.addEventListener('click', () => {
+    no.remove(); yes.disabled = true; msg.textContent = cfg.ok; done();
+  });
+};
+
+/* ---------- ENGINES C: scratch, tiles, boxes, stars, ttt ---------- */
+ENGINES.scratch = function (area, cfg, msg, done) {
+  const W = Math.min(300, area.clientWidth || 280), H = 150;
+  const wrap = mk('div', 'scwrap');
+  wrap.style.width = W + 'px'; wrap.style.height = H + 'px';
+  const cv = mk('canvas', 'sccv');
+  cv.width = W; cv.height = H;
+  wrap.append(mk('div', 'scunder', cfg.reveal), cv);
+  area.append(wrap);
+  const ctx = cv.getContext('2d');
+  const gr = ctx.createLinearGradient(0, 0, W, H);
+  gr.addColorStop(0, '#c9b6d9'); gr.addColorStop(1, '#f1a7c3');
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,.9)';
+  ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('✨ Scratch here ✨', W / 2, H / 2);
+  msg.textContent = 'Scratch the card with ur finger 💕';
+  let down = false, over = false, last = 0;
+  function check() {
+    if (over) return;
+    const d = ctx.getImageData(0, 0, W, H).data;
+    let c = 0, t = 0;
+    for (let i = 3; i < d.length; i += 64) { t++; if (d[i] < 40) c++; }
+    if (c / t > 0.45) {
+      over = true; cv.style.pointerEvents = 'none';
+      cv.style.transition = 'opacity .5s'; cv.style.opacity = 0;
+      msg.textContent = 'Revealed! 💖'; done();
+    }
+  }
+  function dot(e) {
+    const r = cv.getBoundingClientRect();
+    const x = (e.clientX - r.left) * (W / r.width), y = (e.clientY - r.top) * (H / r.height);
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = '#000';   // opaque, so each dot erases fully
+    ctx.beginPath(); ctx.arc(x, y, 18, 0, Math.PI * 2); ctx.fill();
+    const now = performance.now();
+    if (now - last > 120) { last = now; check(); }
+  }
+  cv.addEventListener('pointerdown', e => { down = true; cv.setPointerCapture(e.pointerId); dot(e); });
+  cv.addEventListener('pointermove', e => { if (down) dot(e); });
+  cv.addEventListener('pointerup', () => { down = false; check(); });
+  cv.addEventListener('pointercancel', () => { down = false; });
+};
+
+ENGINES.tiles = function (area, cfg, msg, done) {
+  const cols = Math.max.apply(null, cfg.rows.map(r => r.length));
+  const w = Math.min(area.clientWidth || 280, 360);
+  const t = Math.max(30, Math.min(48, Math.floor(w / cols) - 4));
+  const box = mk('div', 'tiles');
+  area.append(box);
+  let total = 0, lit = 0, k = 0, over = false;
+  cfg.rows.forEach(row => {
+    const r = mk('div', 'trow');
+    row.split('').forEach(ch => {
+      const on = ch === 'x';
+      const c = mk('button', on ? 'tile' : 'tile ghost', on ? cfg.from : '');
+      c.type = 'button';
+      c.style.width = t + 'px'; c.style.height = t + 'px'; c.style.fontSize = Math.round(t * 0.6) + 'px';
+      if (on) {
+        total++;
+        c.setAttribute('aria-label', 'tile');
+        c.addEventListener('click', () => {
+          if (over || c.classList.contains('on')) return;
+          c.textContent = cfg.to[k++ % cfg.to.length];
+          c.classList.add('on'); lit++;
+          msg.textContent = cfg.text + ' ' + lit + ' / ' + total;
+          if (lit >= total) { over = true; done(); }
+        });
+      } else { c.disabled = true; c.tabIndex = -1; c.setAttribute('aria-hidden', 'true'); }
+      r.append(c);
+    });
+    box.append(r);
+  });
+  msg.textContent = cfg.text + ' 0 / ' + total;
+};
+
+ENGINES.boxes = function (area, cfg, msg, done) {
+  let opened = 0, over = false;
+  const row = mk('div', 'brow');
+  const note = mk('div', 'bnote');
+  area.append(row, note);
+  cfg.gifts.forEach((text, i) => {
+    const b = mk('button', 'bbox', '🎁');
+    b.type = 'button';
+    b.setAttribute('aria-label', 'gift ' + (i + 1));
+    b.addEventListener('click', () => {
+      note.textContent = text;
+      if (b.classList.contains('open')) return;
+      b.classList.add('open'); b.textContent = '💌'; opened++;
+      msg.textContent = 'Opened: ' + opened + ' / ' + cfg.gifts.length;
+      if (opened >= cfg.gifts.length && !over) { over = true; done(); }
+    });
+    row.append(b);
+  });
+  msg.textContent = cfg.text;
+};
+
+ENGINES.stars = function (area, cfg, msg, done) {
+  const NS = 'http://www.w3.org/2000/svg', n = cfg.n || 10;
+  const el = (name, attrs) => {
+    const e = document.createElementNS(NS, name);
+    Object.keys(attrs || {}).forEach(k => e.setAttribute(k, attrs[k]));
+    return e;
+  };
+  const svg = el('svg', { viewBox: '0 0 300 250', class: 'starsvg' });
+  const pts = [];
+  for (let k = 0; k < n; k++) {
+    const t = Math.PI + k * 2 * Math.PI / n;
+    const x = 16 * Math.pow(Math.sin(t), 3);
+    const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+    pts.push([150 + x * 8.3, 100 - y * 7.4]);
+  }
+  const line = el('polyline', { class: 'sline', points: '' });
+  svg.append(line);
+  let next = 0, over = false;
+  const path = [];
+  pts.forEach((p, i) => {
+    const g = el('g', { class: 'sstar', tabindex: '0', role: 'button', 'aria-label': 'star ' + (i + 1) });
+    const num = el('text', { x: p[0], y: p[1] + 4, 'text-anchor': 'middle', class: 'snum' });
+    num.textContent = i + 1;
+    g.append(el('circle', { cx: p[0], cy: p[1], r: 20, fill: 'transparent' }),
+             el('circle', { cx: p[0], cy: p[1], r: 9, class: 'sdot' }), num);
+    function tap() {
+      if (over) return;
+      if (i !== next) { g.classList.remove('nope'); void g.getBoundingClientRect(); g.classList.add('nope'); return; }
+      g.classList.add('on'); path.push(p[0] + ',' + p[1]); next++;
+      line.setAttribute('points', path.join(' '));
+      msg.textContent = 'Star ' + next + ' / ' + n;
+      if (next >= n) {
+        over = true;
+        line.setAttribute('points', path.concat([pts[0][0] + ',' + pts[0][1]]).join(' '));
+        svg.classList.add('done'); done();
+      }
+    }
+    g.addEventListener('click', tap);
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(); } });
+    svg.append(g);
+  });
+  area.append(svg);
+  msg.textContent = 'Tap the stars in order: 1, 2, 3... ⭐';
+};
+
+ENGINES.ttt = function (area, cfg, msg, done) {
+  const L = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  const g = mk('div', 'ttt');
+  area.append(g);
+  const b = Array(9).fill('');
+  const cells = [];
+  let over = false, thinking = false;
+  const win = p => L.some(l => l.every(i => b[i] === p));
+  function end(txt) { over = true; msg.textContent = txt; done(); }
+  function set(i, p) { b[i] = p; cells[i].textContent = p; cells[i].disabled = true; }
+  function ai() {
+    thinking = false;
+    if (over) return;
+    let m = -1;
+    if (Math.random() < 0.6) {
+      ['🍪', '❤️'].some(p => L.some(l => {
+        const v = l.map(i => b[i]);
+        if (v.filter(x => x === p).length === 2 && v.indexOf('') >= 0) { m = l[v.indexOf('')]; return true; }
+        return false;
+      }));
+    }
+    if (m < 0) m = pick(b.map((v, i) => v ? -1 : i).filter(i => i >= 0));
+    set(m, '🍪');
+    if (win('🍪')) return end('Cookie won 🍪 but ur still my winner 💕');
+    if (b.indexOf('') < 0) return end('A tie! Just like us, a perfect team 🤝💕');
+  }
+  function click(i) {
+    if (over || thinking || b[i]) return;
+    set(i, '❤️');
+    if (win('❤️')) return end('U won!! 💕 Of course u did, my luv');
+    if (b.indexOf('') < 0) return end('A tie! Just like us, a perfect team 🤝💕');
+    thinking = true;
+    GM.after(ai, 450);
+  }
+  for (let i = 0; i < 9; i++) {
+    const c = mk('button', 'tcell');
+    c.type = 'button';
+    c.setAttribute('aria-label', 'square ' + (i + 1));
+    c.addEventListener('click', () => click(i));
+    g.append(c); cells.push(c);
+  }
+  msg.textContent = 'U are ❤️, I am 🍪. Ur turn!';
+};
+
+/* ---------- THE 27 MINI-GAMES (one per door) ---------- */
+const TREE = ['...x...', '..xxx..', '.xxxxx.', 'xxxxxxx'];
+const HEART27 = ['.xx.xx.', 'xxxxxxx', 'xxxxxxx', '.xxxxx.', '..xxx..', '...x...'];
+const GAMES = [
+  { name: "Wishing Stars", type: "catch",
+    how: "Tap 8 falling stars to make a wish.",
+    cfg: { items: ['⭐', '🌟'], goal: 8, icon: '⭐' },
+    win: "Wish granted! ✨\nI wished for someone special... and then u showed up 💙" },
+  { name: "Find the Heart", type: "odd",
+    how: "Find the one who is in luv. 3 rounds, and it gets harder!",
+    cfg: { base: '🙂', odd: '😍', sizes: [3, 4, 5], text: 'Find the one in luv' },
+    win: "Found u! 😍\nI would find u in any crowd, in any game, in any world." },
+  { name: "Roblox Match", type: "memory",
+    how: "Flip the cards and match all the pairs.",
+    cfg: { emojis: ['🎮', '🕹️', '🧱', '🏠', '💖', '🏆'], cols: 4 },
+    win: "Best team in all of Roblox: u + me 🎮💕" },
+  { name: "Best Friend Quiz", type: "quiz",
+    how: "3 easy questions. Almost every answer is right 😏",
+    cfg: { qs: [
+      { q: "Who is my best friend in the whole world?", a: [
+        { t: "U 💕", ok: 1, r: "Correct! Obviously 😌" },
+        { t: "Also u 💞", ok: 1, r: "Correct again! 😌" },
+        { t: "Cookie 🍪", ok: 0, r: "Cookie is great, but no 😂" } ] },
+      { q: "Wut is the best part of my day?", a: [
+        { t: "Talking with u 💬", ok: 1, r: "Aww, same 💕" },
+        { t: "Playing with u 💕", ok: 1, r: "Best part, yes 💕" },
+        { t: "Sleeping 😴", ok: 0, r: "Nope, even when I sleep I dream about u 😴" } ] },
+      { q: "Wut would I do for u?", a: [
+        { t: "Anything 💖", ok: 1, r: "Anything. Always 💖" },
+        { t: "Everything 💞", ok: 1, r: "Everything. Always 💞" },
+        { t: "Nothing 😒", ok: 0, r: "Hey!! 😭 Try again" } ] } ] },
+    win: "Best friends forever 🤝💕\nU passed with the highest score, as always." },
+  { name: "My Luv Letters", type: "order",
+    how: "Tap the letters in the right order to spell our special words.",
+    cfg: { phrase: "MY LUV", text: 'Spell it' },
+    win: "'My luv' 💞\nIt still makes my heart go boom every single time." },
+  { name: "Perfect Timing", type: "react",
+    how: "Wait for the heart to turn gold, then tap as fast as u can!",
+    cfg: { rounds: 3 },
+    win: "Perfect timing, just like when we met 💛" },
+  { name: "Cookie Bakery", type: "tap",
+    how: "Tap the cookie to bake 20 love cookies.",
+    cfg: { emoji: '🍪', goal: 20, label: 'Cookies baked:', variant: 'pulse' },
+    win: "Cookie says hi! 🍪\nAnd Cookie says u are the best thing that ever happened to me 💕" },
+  { name: "Butterflies", type: "whack",
+    how: "Catch 10 butterflies before they fly away.",
+    cfg: { emoji: '🦋', goal: 10, ms: 1100, every: 850 },
+    win: "U give me butterflies every single day 🦋💕" },
+  { name: "The Big Question", type: "runaway",
+    how: "Answer the question... if u can catch the No button 😏",
+    cfg: { q: "Do u wanna be with me? 💌", yes: "YES 💖", no: "No",
+           ok: "I knew it!! 💖 Thenk u for saying yes (again) 😭💕" },
+    win: "Best 'yes' of my whole life 💖" },
+  { name: "Our Love Song", type: "seq",
+    how: "Watch the lights, then repeat the pattern. 5 rounds!",
+    cfg: { pads: ['💖', '💙', '💛', '💚'], rounds: 5 },
+    win: "We are always in sync 🎶💕" },
+  { name: "Growing Luv", type: "tap",
+    how: "Tap the heart and watch our luv grow!",
+    cfg: { emoji: '💗', goal: 25, label: 'Luv level:', variant: 'grow' },
+    win: "It grows more and more every day 💗" },
+  { name: "Our Story in Order", type: "order",
+    how: "Tap the moments in the order they happened.",
+    cfg: { seq: ['We met 🌙', 'We played Roblox 🎮', 'We became best friends 🤝', 'I asked u to be mine 💌'],
+           text: 'Our story', wrong: 'Hmm, not that one yet 🤔' },
+    win: "Best story ever. And it keeps going... 📖💕" },
+  { name: "Blow Away Worries", type: "whack",
+    how: "Tap 10 worry clouds to blow them away!",
+    cfg: { emoji: '☁️', goal: 10, ms: 1200, every: 900 },
+    win: "No more worries! With u, the sky is always clear ☀️💕" },
+  { name: "Fix the Hearts", type: "tiles",
+    how: "Tap every broken heart to fix it.",
+    cfg: { rows: ['xxxx', 'xxxx', 'xxxx', 'xxxx'], from: '💔', to: ['💖'], text: 'Fixed:' },
+    win: "We always fix everything together 🧩💖" },
+  { name: "Secret Scratch Card", type: "scratch",
+    how: "Scratch the card to find a secret message.",
+    cfg: { reveal: "U are my cozy place 🧣💕" },
+    win: "Ur my cozy place, my luv 🧣" },
+  { name: "Hug Delivery", type: "tap",
+    how: "Tap to send a big hug all the way from Spain to Germany!",
+    cfg: { emoji: '🤗', goal: 30, label: 'Distance closed:', variant: 'travel' },
+    win: "Delivered! 💌\nOne big hug, straight to ur heart 🤗" },
+  { name: "Light the Tree", type: "tiles",
+    how: "Tap all the lights to make the tree shine.",
+    cfg: { rows: TREE, from: '⚪', to: ['🔴', '🟡', '🔵', '🟢', '🟣'], text: 'Lights:' },
+    win: "Our tree shines almost as bright as u 🎄✨" },
+  { name: "Santa's Gifts", type: "boxes",
+    how: "Open all of Santa's gifts. They are love coupons, just for u.",
+    cfg: { text: 'Open all 3 gifts', gifts: [
+      '🤗 1 giant hug (valid forever)',
+      '🎮 1 whole night playing Roblox together (ur choice of game)',
+      '💌 1 "I luv u" whenever u need one' ] },
+    win: "All the coupons are valid forever. Just ask 🎁💕" },
+  { name: "Cozy Match", type: "memory",
+    how: "Match all the cozy Christmas things.",
+    cfg: { emojis: ['☕', '🧸', '🧦', '🕯️', '🍪', '🎁'], cols: 4 },
+    win: "My perfect cozy plan: all of these, with u ☕💕" },
+  { name: "Cookie Rain", type: "catch",
+    how: "Catch 10 cookies. Avoid the broccoli! 🥦",
+    cfg: { items: ['🍪'], bad: ['🥦'], goal: 10, icon: '🍪' },
+    win: "Yum! 🍪 Sweet, just like u." },
+  { name: "Our Constellation", type: "stars",
+    how: "Connect the stars in order to draw a heart in the sky.",
+    cfg: { n: 10 },
+    win: "A heart written in the stars, just for u ⭐💖" },
+  { name: "Gift Words", type: "order",
+    how: "Tap the letters in the right order to read the message.",
+    cfg: { phrase: "UR MY GIFT", text: 'Unscramble' },
+    win: "Ur my favorite gift, every single year 🎁" },
+  { name: "Hug Timing", type: "timing",
+    how: "Tap the button when the hug is inside the green zone. 3 hugs!",
+    cfg: { hits: 3 },
+    win: "Perfect hug! 🤗\nI wish I could give u a real one right now." },
+  { name: "Candle Lights", type: "seq",
+    how: "Watch the lights, then repeat the pattern. 6 rounds!",
+    cfg: { pads: ['🕯️', '🌟', '🎄', '🎁'], rounds: 6 },
+    win: "Tonight every single light says: I luv u 🕯️" },
+  { name: "Hearts vs Cookies", type: "ttt",
+    how: "U are ❤️ and I am 🍪. Get 3 in a row!",
+    cfg: {},
+    win: "Whoever wins, ur always my favorite player 💕" },
+  { name: "Do U Remember?", type: "quiz",
+    how: "3 questions about our story. Be careful, tomorrow is a big day 😏",
+    cfg: { qs: [
+      { q: "Wut game did we play first?", a: [
+        { t: "Roblox 🎮", ok: 1, r: "Yes!! 🎮" },
+        { t: "Minecraft ⛏️", ok: 0, r: "Nope, try again 😏" },
+        { t: "Chess ♟️", ok: 0, r: "Nope, try again 😅" } ] },
+      { q: "Who told me that u were a girl?", a: [
+        { t: "Santa 🎅", ok: 0, r: "Santa is busy this time of year 😂" },
+        { t: "Cookie 🍪", ok: 1, r: "Yes!! Cookie 🍪" },
+        { t: "The mailman 📬", ok: 0, r: "Wut?? 😂" } ] },
+      { q: "Wut is tomorrow?", a: [
+        { t: "Just a normal day 😴", ok: 0, r: "Noooo 😭" },
+        { t: "Our anniversary 💍", ok: 1, r: "YES!! 💍💕" },
+        { t: "Christmas 2.0 🎄", ok: 0, r: "Close, but even better 😏" } ] } ] },
+    win: "U remember everything! 🧠💕\nTomorrow is our big day..." },
+  { name: "Our Big Heart", type: "tiles",
+    how: "Light all 27 hearts, one for each door of this calendar.",
+    cfg: { rows: HEART27, from: '🤍', to: ['💖', '💗', '💕', '💞', '❤️'], text: 'Hearts lit:' },
+    win: "HEPPI ANNIVERSARY MY WIFEY!! 💍\n27 hearts for 27 doors, and a whole life of luv for u 💖" }
+];
+
+/* ---------- BUILD THE CALENDAR ---------- */
+DAYS.forEach((d, i) => {
+  const day = i + 1;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'door c' + (i % 3) + (day === DAYS.length ? ' final' : '');
+  btn.innerHTML = '<span class="num"></span><span class="icon"></span>';
+  btn.querySelector('.num').textContent = day;
+  refreshDoor(btn, day);
+  btn.addEventListener('click', () => openDoor(day, btn));
+  grid.appendChild(btn);
+});
+updateProgress();
+
+document.getElementById('mClose').addEventListener('click', closeModal);
+modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('show')) closeModal(); });
+
+/* ---------- FALLING SNOW AND HEARTS ---------- */
+(function () {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = document.getElementById('snow');
+  const ctx = c.getContext('2d');
+  let w = 0, h = 0;
+  const flakes = [];
+  function resize() { w = c.width = innerWidth; h = c.height = innerHeight; }
+  resize();
+  addEventListener('resize', resize);
+  const N = Math.min(130, Math.floor(innerWidth / 9));
+  for (let i = 0; i < N; i++) {
+    flakes.push({
+      x: Math.random() * w, y: Math.random() * h,
+      r: Math.random() * 2.4 + 0.8, s: Math.random() * 0.8 + 0.35,
+      a: Math.random() * Math.PI * 2,
+      heart: Math.random() < 0.3
+    });
+  }
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  function tick() {
+    ctx.clearRect(0, 0, w, h);
+    for (const f of flakes) {
+      f.a += 0.012;
+      f.y += f.s;
+      f.x += Math.sin(f.a) * 0.4;
+      if (f.y > h + 8) { f.y = -8; f.x = Math.random() * w; }
+      if (f.heart) {
+        ctx.fillStyle = 'rgba(255,140,175,.8)';
+        ctx.font = (f.r * 6 + 4) + 'px serif';
+        ctx.fillText('♥', f.x, f.y);
+      } else {
+        ctx.fillStyle = 'rgba(255,255,255,.85)';
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  tick();
+})();
+</script>
+</body>
+</html>
